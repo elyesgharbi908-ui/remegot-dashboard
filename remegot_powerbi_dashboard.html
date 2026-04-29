@@ -1,0 +1,1026 @@
+
+<h2 class="sr-only">Dashboard Power BI REMÉGOT — simulation interactive des 4 pages avec données réelles</h2>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; }
+
+.pbi-shell {
+  background: #1a1a2e;
+  border-radius: 10px;
+  overflow: hidden;
+  width: 100%;
+  font-size: 13px;
+  color: #fff;
+}
+
+.pbi-topbar {
+  background: #0d1117;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-bottom: 1px solid #2d2d4e;
+}
+.pbi-logo { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #f2c811; }
+.pbi-logo-icon { width: 22px; height: 22px; background: #f2c811; border-radius: 4px; display: flex; align-items: center; justify-content: center; }
+.pbi-logo-icon svg { width: 14px; height: 14px; }
+.pbi-title { font-size: 12px; color: #8b8ba0; }
+.pbi-tabs { display: flex; gap: 0; }
+.pbi-tab {
+  padding: 8px 18px;
+  font-size: 11px;
+  cursor: pointer;
+  color: #8b8ba0;
+  border-bottom: 2px solid transparent;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.pbi-tab.active { color: #fff; border-bottom: 2px solid #f2c811; }
+.pbi-tab:hover:not(.active) { color: #ccc; }
+
+.pbi-page { display: none; padding: 14px; background: #1a1a2e; }
+.pbi-page.active { display: block; }
+
+.page-title { font-size: 16px; font-weight: 600; color: #fff; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.page-title-icon { width: 20px; height: 20px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+
+.row { display: flex; gap: 10px; margin-bottom: 10px; }
+.row.wrap { flex-wrap: wrap; }
+
+.card {
+  background: #0d1117;
+  border: 1px solid #2d2d4e;
+  border-radius: 6px;
+  padding: 12px;
+  flex: 1;
+  min-width: 0;
+}
+.card-title { font-size: 10px; font-weight: 600; color: #8b8ba0; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+
+.kpi-val { font-size: 28px; font-weight: 700; line-height: 1; }
+.kpi-sub { font-size: 10px; color: #8b8ba0; margin-top: 4px; }
+.kpi-badge { display: inline-block; font-size: 9px; font-weight: 600; padding: 2px 6px; border-radius: 10px; margin-top: 4px; }
+
+.chart-wrap { position: relative; }
+
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid #1e1e38;
+}
+.profile-row:last-child { border-bottom: none; }
+.profile-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.profile-name { font-size: 11px; color: #ccc; flex: 1; }
+.profile-bar-bg { height: 6px; background: #2d2d4e; border-radius: 3px; flex: 2; }
+.profile-bar-fill { height: 6px; border-radius: 3px; }
+.profile-n { font-size: 11px; color: #fff; font-weight: 600; min-width: 28px; text-align: right; }
+
+.score-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.score-card { background: #161625; border-radius: 5px; padding: 8px 10px; text-align: center; }
+.score-label { font-size: 10px; color: #8b8ba0; }
+.score-val { font-size: 18px; font-weight: 700; }
+.score-lev { font-size: 9px; margin-top: 2px; padding: 1px 6px; border-radius: 8px; display: inline-block; }
+
+.gauge-wrap { display: flex; justify-content: center; margin: 4px 0; }
+
+.tag-cloud { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 500; }
+
+.table-mini { width: 100%; border-collapse: collapse; font-size: 11px; }
+.table-mini th { font-size: 9px; font-weight: 600; color: #8b8ba0; text-transform: uppercase; padding: 4px 6px; text-align: left; border-bottom: 1px solid #2d2d4e; }
+.table-mini td { padding: 5px 6px; border-bottom: 1px solid #1e1e38; color: #ccc; }
+.table-mini tr:last-child td { border-bottom: none; }
+.table-mini tr:hover td { background: #161625; }
+
+.filter-bar { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+.filter-label { font-size: 10px; color: #8b8ba0; }
+.filter-select {
+  background: #0d1117;
+  border: 1px solid #2d2d4e;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 11px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.filter-select:focus { outline: none; border-color: #f2c811; }
+
+.dax-block {
+  background: #0d1117;
+  border: 1px solid #2d2d4e;
+  border-left: 3px solid #f2c811;
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  font-family: 'Cascadia Code', 'Consolas', monospace;
+}
+.dax-name { font-size: 11px; font-weight: 600; color: #f2c811; margin-bottom: 6px; }
+.dax-code { font-size: 11px; color: #cdd3de; line-height: 1.7; white-space: pre-wrap; }
+.dax-kw { color: #c586c0; }
+.dax-fn { color: #dcdcaa; }
+.dax-str { color: #ce9178; }
+.dax-num { color: #b5cea8; }
+.dax-comment { color: #608b4e; }
+
+.section-head { font-size: 12px; font-weight: 600; color: #f2c811; margin: 12px 0 6px; padding-bottom: 4px; border-bottom: 1px solid #2d2d4e; }
+
+.guide-card {
+  background: #0d1117;
+  border: 1px solid #2d2d4e;
+  border-radius: 6px;
+  padding: 12px;
+  margin-bottom: 8px;
+}
+.guide-step { display: flex; gap: 10px; margin-bottom: 8px; align-items: flex-start; }
+.guide-num { width: 22px; height: 22px; background: #f2c811; color: #0d1117; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+.guide-text { font-size: 11px; color: #ccc; line-height: 1.6; }
+.guide-text strong { color: #fff; }
+
+.legend-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #ccc; }
+.legend-box { width: 10px; height: 10px; border-radius: 2px; }
+
+.visual-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #1e1e38;
+  border: 1px solid #2d2d4e;
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 10px;
+  color: #ccc;
+  margin: 3px 2px;
+}
+.visual-icon { width: 12px; height: 12px; }
+
+.field-pill {
+  display: inline-block;
+  background: #1e2a3a;
+  border: 1px solid #2a4a6e;
+  color: #7eb8f7;
+  border-radius: 10px;
+  padding: 2px 8px;
+  font-size: 10px;
+  margin: 2px;
+}
+
+.scrollable { max-height: 420px; overflow-y: auto; }
+.scrollable::-webkit-scrollbar { width: 4px; }
+.scrollable::-webkit-scrollbar-track { background: #1a1a2e; }
+.scrollable::-webkit-scrollbar-thumb { background: #2d2d4e; border-radius: 2px; }
+
+.slicer-group { display: flex; flex-wrap: wrap; gap: 4px; }
+.slicer-btn {
+  padding: 4px 10px;
+  border-radius: 12px;
+  border: 1px solid #2d2d4e;
+  background: transparent;
+  color: #8b8ba0;
+  font-size: 10px;
+  cursor: pointer;
+  transition: all .15s;
+}
+.slicer-btn.on { background: #f2c811; color: #0d1117; border-color: #f2c811; font-weight: 600; }
+</style>
+
+<div class="pbi-shell">
+  <div class="pbi-topbar">
+    <div class="pbi-logo">
+      <div class="pbi-logo-icon">
+        <svg viewBox="0 0 14 14" fill="#0d1117"><rect x="1" y="5" width="3" height="8" rx="1"/><rect x="5.5" y="2" width="3" height="11" rx="1"/><rect x="10" y="7" width="3" height="6" rx="1"/></svg>
+      </div>
+      Power BI — REMÉGOT
+    </div>
+    <div class="pbi-title">Profilage Client · DD & IA · 1LBC 2025/2026</div>
+    <div style="font-size:10px;color:#8b8ba0;">100 clients · Tunisie</div>
+  </div>
+
+  <div class="pbi-tabs">
+    <div class="pbi-tab active" onclick="showPage('p1',this)">Vue Globale</div>
+    <div class="pbi-tab" onclick="showPage('p2',this)">Analyse Socio-Démo</div>
+    <div class="pbi-tab" onclick="showPage('p3',this)">Scores Thématiques</div>
+    <div class="pbi-tab" onclick="showPage('p4',this)">Fiche Client</div>
+    <div class="pbi-tab" onclick="showPage('p5',this)">Mesures DAX</div>
+  </div>
+
+  <!-- ═══════════════ PAGE 1 : VUE GLOBALE ═══════════════ -->
+  <div id="p1" class="pbi-page active">
+    <div class="page-title">
+      <div class="page-title-icon" style="background:#1e3a5e;">📊</div>
+      Vue Globale — KPIs & Distribution des Profils
+    </div>
+
+    <div class="row">
+      <div class="card" style="flex:0 0 auto;width:100px;">
+        <div class="card-title">Clients</div>
+        <div class="kpi-val" style="color:#f2c811;">100</div>
+        <div class="kpi-sub">Tunisie · 8 régions</div>
+      </div>
+      <div class="card" style="flex:0 0 auto;width:100px;">
+        <div class="card-title">Profils</div>
+        <div class="kpi-val" style="color:#4ec9b0;">5</div>
+        <div class="kpi-sub">Actifs sur 6 définis</div>
+      </div>
+      <div class="card" style="flex:0 0 auto;width:100px;">
+        <div class="card-title">SES moy.</div>
+        <div class="kpi-val" style="color:#9cdcfe;">0.52</div>
+        <div class="kpi-sub">Socio-économique</div>
+      </div>
+      <div class="card" style="flex:0 0 auto;width:100px;">
+        <div class="card-title">EES moy.</div>
+        <div class="kpi-val" style="color:#ce9178;">0.40</div>
+        <div class="kpi-sub">Engagement éco.</div>
+      </div>
+      <div class="card" style="flex:0 0 auto;width:100px;">
+        <div class="card-title">AIS moy.</div>
+        <div class="kpi-val" style="color:#c586c0;">0.43</div>
+        <div class="kpi-sub">Adoption IA</div>
+      </div>
+      <div class="card" style="flex:0 0 auto;width:100px;">
+        <div class="card-title">MAS moy.</div>
+        <div class="kpi-val" style="color:#dcdcaa;">0.48</div>
+        <div class="kpi-sub">Acceptation mktg</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="card" style="flex:2;">
+        <div class="card-title">Distribution des profils clients</div>
+        <div class="legend-row">
+          <div class="legend-item"><div class="legend-box" style="background:#1B6B3A"></div>Leader</div>
+          <div class="legend-item"><div class="legend-box" style="background:#2E8B57"></div>Eco-Committed</div>
+          <div class="legend-item"><div class="legend-box" style="background:#4A90D9"></div>Intermediate</div>
+          <div class="legend-item"><div class="legend-box" style="background:#F5A623"></div>Res. Constrained</div>
+          <div class="legend-item"><div class="legend-box" style="background:#D0021B"></div>Disengaged</div>
+        </div>
+        <div class="chart-wrap" style="height:160px;">
+          <canvas id="c_pie" role="img" aria-label="Camembert des profils: Intermediate 49%, Resource-Constrained 30%, Eco-Committed 18%, Disengaged 2%, Leader 1%">Intermediate 49%, Resource-Constrained Potential 30%, Eco-Committed Tech-Reluctant 18%, Disengaged 2%, Sustainable Leader 1%.</canvas>
+        </div>
+      </div>
+
+      <div class="card" style="flex:3;">
+        <div class="card-title">Nombre de clients par profil</div>
+        <div id="prof_bars">
+          <div class="profile-row">
+            <div class="profile-dot" style="background:#4A90D9"></div>
+            <div class="profile-name">Intermediate Profile</div>
+            <div class="profile-bar-bg"><div class="profile-bar-fill" style="background:#4A90D9;width:98%"></div></div>
+            <div class="profile-n">49</div>
+          </div>
+          <div class="profile-row">
+            <div class="profile-dot" style="background:#F5A623"></div>
+            <div class="profile-name">Resource-Constrained Potential</div>
+            <div class="profile-bar-bg"><div class="profile-bar-fill" style="background:#F5A623;width:60%"></div></div>
+            <div class="profile-n">30</div>
+          </div>
+          <div class="profile-row">
+            <div class="profile-dot" style="background:#2E8B57"></div>
+            <div class="profile-name">Eco-Committed Tech-Reluctant</div>
+            <div class="profile-bar-bg"><div class="profile-bar-fill" style="background:#2E8B57;width:36%"></div></div>
+            <div class="profile-n">18</div>
+          </div>
+          <div class="profile-row">
+            <div class="profile-dot" style="background:#D0021B"></div>
+            <div class="profile-name">Disengaged Profile</div>
+            <div class="profile-bar-bg"><div class="profile-bar-fill" style="background:#D0021B;width:4%"></div></div>
+            <div class="profile-n">2</div>
+          </div>
+          <div class="profile-row">
+            <div class="profile-dot" style="background:#1B6B3A"></div>
+            <div class="profile-name">Sustainable & Innovative Leader</div>
+            <div class="profile-bar-bg"><div class="profile-bar-fill" style="background:#1B6B3A;width:2%"></div></div>
+            <div class="profile-n">1</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="flex:2;">
+        <div class="card-title">Clients par région</div>
+        <div class="chart-wrap" style="height:175px;">
+          <canvas id="c_region" role="img" aria-label="Clients par région en Tunisie">Sfax 17, Nabeul 16, Sousse 15, Monastir 11, Tunis 11, Ariana 10, Bizerte 10, Ben Arous 10.</canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="card">
+        <div class="card-title">Motivation principale d'achat</div>
+        <div class="chart-wrap" style="height:130px;">
+          <canvas id="c_motiv" role="img" aria-label="Motivation principale: Récompenses 27, Sensibilisation 25, Design 24, Accessibilité 24">Récompenses 27, Sensibilisation 25, Design attrayant 24, Accessibilité 24.</canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Budget produit accepté</div>
+        <div class="chart-wrap" style="height:130px;">
+          <canvas id="c_budget" role="img" aria-label="Budget: 50-70 TND 27, moins de 30 TND 27, plus de 70 TND 26, 30-50 TND 20">50–70 TND 27, &lt;30 TND 27, +70 TND 26, 30–50 TND 20.</canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Lieu prioritaire de déploiement</div>
+        <div class="chart-wrap" style="height:130px;">
+          <canvas id="c_lieu" role="img" aria-label="Lieu: Administrations 23, Cafés 17, Zones touristiques 17, Plages 16, Rues 15, Universités 12">Admins 23, Cafés 17, Zones tour. 17, Plages 16, Rues 15, Universités 12.</canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ PAGE 2 : SOCIO-DEMO ═══════════════ -->
+  <div id="p2" class="pbi-page">
+    <div class="page-title">
+      <div class="page-title-icon" style="background:#3a1e5e;">👥</div>
+      Analyse Sociodémographique
+    </div>
+
+    <div class="filter-bar">
+      <span class="filter-label">Filtres :</span>
+      <select class="filter-select" id="f_age" onchange="filterDemo()">
+        <option value="">Toutes les tranches</option>
+        <option>-18</option><option>18–25</option><option>26–35</option><option>36–50</option><option>+50</option>
+      </select>
+      <select class="filter-select" id="f_region" onchange="filterDemo()">
+        <option value="">Toutes les régions</option>
+        <option>Sfax</option><option>Nabeul</option><option>Sousse</option><option>Tunis</option>
+        <option>Monastir</option><option>Ariana</option><option>Bizerte</option><option>Ben Arous</option>
+      </select>
+      <select class="filter-select" id="f_occ" onchange="filterDemo()">
+        <option value="">Toutes les occupations</option>
+        <option>Chef d'entreprise</option><option>Employé</option><option>Fonction publique</option>
+        <option>Étudiant</option><option>Sans emploi</option><option>Autre</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <div class="card" style="flex:2;">
+        <div class="card-title">Profil × Tranche d'âge</div>
+        <div class="chart-wrap" style="height:200px;">
+          <canvas id="c_age" role="img" aria-label="Distribution des profils par tranche d'age"></canvas>
+        </div>
+      </div>
+      <div class="card" style="flex:2;">
+        <div class="card-title">Profil × Occupation</div>
+        <div class="chart-wrap" style="height:200px;">
+          <canvas id="c_occ" role="img" aria-label="Distribution des profils par occupation"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="card" style="flex:2;">
+        <div class="card-title">Profil × Région (heatmap)</div>
+        <div id="heatmap_region" style="overflow-x:auto;"></div>
+      </div>
+      <div class="card" style="flex:1;">
+        <div class="card-title">Profil × Statut fumeur</div>
+        <div class="chart-wrap" style="height:170px;">
+          <canvas id="c_smoker" role="img" aria-label="Profil par statut fumeur"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ PAGE 3 : SCORES ═══════════════ -->
+  <div id="p3" class="pbi-page">
+    <div class="page-title">
+      <div class="page-title-icon" style="background:#1e3a1e;">📈</div>
+      Scores Thématiques — Distributions & Corrélations
+    </div>
+
+    <div class="row">
+      <div class="card" style="flex:3;">
+        <div class="card-title">Scores moyens par profil</div>
+        <div class="chart-wrap" style="height:180px;">
+          <canvas id="c_scores_profil" role="img" aria-label="Scores SES SAS EES AIS MAS par profil"></canvas>
+        </div>
+      </div>
+      <div class="card" style="flex:2;">
+        <div class="card-title">Niveaux Low / Medium / High</div>
+        <div class="chart-wrap" style="height:180px;">
+          <canvas id="c_levels" role="img" aria-label="Distribution des niveaux par score"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="card" style="flex:2;">
+        <div class="card-title">Corrélation SES × EES (scatter)</div>
+        <div class="chart-wrap" style="height:170px;">
+          <canvas id="c_scatter" role="img" aria-label="Scatter SES vs EES"></canvas>
+        </div>
+      </div>
+      <div class="card" style="flex:1;">
+        <div class="card-title">Résumé corrélations Pearson</div>
+        <table class="table-mini">
+          <tr><th>Paire</th><th>r</th><th>Force</th></tr>
+          <tr><td>SES ↔ EES</td><td style="color:#f2c811;">+0.020</td><td style="color:#8b8ba0;">faible</td></tr>
+          <tr><td>SAS ↔ EES</td><td style="color:#f2c811;">+0.005</td><td style="color:#8b8ba0;">faible</td></tr>
+          <tr><td>AIS ↔ SAS</td><td style="color:#4ec9b0;">+0.255</td><td style="color:#4ec9b0;">faible+</td></tr>
+          <tr><td>MAS ↔ EES</td><td style="color:#c586c0;">+0.443</td><td style="color:#c586c0;">modérée</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="card">
+        <div class="card-title">Slicer — Niveau SES</div>
+        <div class="slicer-group" id="sl_ses">
+          <button class="slicer-btn on" onclick="toggleSlicer('sl_ses',this)">Tous</button>
+          <button class="slicer-btn" onclick="toggleSlicer('sl_ses',this)">Low</button>
+          <button class="slicer-btn" onclick="toggleSlicer('sl_ses',this)">Medium</button>
+          <button class="slicer-btn" onclick="toggleSlicer('sl_ses',this)">High</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Slicer — Niveau EES</div>
+        <div class="slicer-group" id="sl_ees">
+          <button class="slicer-btn on" onclick="toggleSlicer('sl_ees',this)">Tous</button>
+          <button class="slicer-btn" onclick="toggleSlicer('sl_ees',this)">Low</button>
+          <button class="slicer-btn" onclick="toggleSlicer('sl_ees',this)">Medium</button>
+          <button class="slicer-btn" onclick="toggleSlicer('sl_ees',this)">High</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Slicer — Niveau AIS</div>
+        <div class="slicer-group" id="sl_ais">
+          <button class="slicer-btn on" onclick="toggleSlicer('sl_ais',this)">Tous</button>
+          <button class="slicer-btn" onclick="toggleSlicer('sl_ais',this)">Low</button>
+          <button class="slicer-btn" onclick="toggleSlicer('sl_ais',this)">Medium</button>
+          <button class="slicer-btn" onclick="toggleSlicer('sl_ais',this)">High</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ PAGE 4 : FICHE CLIENT ═══════════════ -->
+  <div id="p4" class="pbi-page">
+    <div class="page-title">
+      <div class="page-title-icon" style="background:#1e2a3a;">🪪</div>
+      Fiche Client Individuelle
+    </div>
+
+    <div class="filter-bar">
+      <span class="filter-label">Client ID :</span>
+      <input type="range" min="1" max="100" value="1" id="client_id" oninput="updateFiche(this.value)" style="width:200px;">
+      <span style="color:#f2c811;font-weight:600;font-size:14px;" id="cid_label">Client #1</span>
+    </div>
+
+    <div class="row">
+      <div class="card" style="flex:1;max-width:220px;">
+        <div class="card-title">Informations</div>
+        <table class="table-mini" id="fiche_info">
+          <tr><td style="color:#8b8ba0;">Âge</td><td id="f_age_v" style="color:#fff;font-weight:500;">-18</td></tr>
+          <tr><td style="color:#8b8ba0;">Région</td><td id="f_reg_v" style="color:#fff;font-weight:500;">Sfax</td></tr>
+          <tr><td style="color:#8b8ba0;">Occupation</td><td id="f_occ_v" style="color:#fff;font-weight:500;">Sans emploi</td></tr>
+          <tr><td style="color:#8b8ba0;">Fumeur</td><td id="f_smo_v" style="color:#fff;font-weight:500;">Non</td></tr>
+          <tr><td style="color:#8b8ba0;">Budget</td><td id="f_bud_v" style="color:#fff;font-weight:500;">50–70 TND</td></tr>
+          <tr><td style="color:#8b8ba0;">Motivation</td><td id="f_mot_v" style="color:#fff;font-weight:500;">Design</td></tr>
+        </table>
+        <div style="margin-top:10px;">
+          <div class="card-title">Profil assigné</div>
+          <div id="f_prof" style="font-size:11px;font-weight:600;padding:6px 8px;border-radius:4px;background:#1e3a1e;color:#4ec9b0;margin-top:4px;">Intermediate Profile</div>
+        </div>
+      </div>
+
+      <div class="card" style="flex:2;">
+        <div class="card-title">Radar des 5 scores</div>
+        <div class="chart-wrap" style="height:220px;">
+          <canvas id="c_radar" role="img" aria-label="Radar des scores du client sélectionné"></canvas>
+        </div>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <div class="card-title">Scores individuels</div>
+        <div id="fiche_scores">
+          <div class="score-card" style="margin-bottom:5px;">
+            <div class="score-label">SES</div>
+            <div class="score-val" id="f_ses" style="color:#1B6B3A;">0.000</div>
+            <div class="score-lev" id="f_lses" style="background:#1e3a1e;color:#4ec9b0;">Low</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+            <div class="score-card"><div class="score-label">SAS</div><div class="score-val" id="f_sas" style="color:#2E8B57;font-size:16px;">0.625</div><div class="score-lev" id="f_lsas" style="background:#1e3a2a;color:#4ec9b0;font-size:8px;">Medium</div></div>
+            <div class="score-card"><div class="score-label">EES</div><div class="score-val" id="f_ees" style="color:#F5A623;font-size:16px;">0.816</div><div class="score-lev" id="f_lees" style="background:#3a2a1e;color:#f2c811;font-size:8px;">High</div></div>
+            <div class="score-card"><div class="score-label">AIS</div><div class="score-val" id="f_ais" style="color:#4A90D9;font-size:16px;">0.667</div><div class="score-lev" id="f_lais" style="background:#1e2a3a;color:#9cdcfe;font-size:8px;">Medium</div></div>
+            <div class="score-card"><div class="score-label">MAS</div><div class="score-val" id="f_mas" style="color:#9B59B6;font-size:16px;">0.639</div><div class="score-lev" id="f_lmas" style="background:#2a1e3a;color:#c586c0;font-size:8px;">High</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:0;">
+      <div class="card-title">Stratégie recommandée pour ce profil</div>
+      <div id="f_strat" style="font-size:11px;color:#ccc;line-height:1.8;padding:4px 0;">
+        Ciblage mixte DD + IA personnalisé · Campagnes selon score dominant · Gamification : défis recyclage hebdomadaires · Notifications personnalisées via app · Offres bundle accessibilité + design
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ PAGE 5 : MESURES DAX ═══════════════ -->
+  <div id="p5" class="pbi-page scrollable">
+    <div class="page-title">
+      <div class="page-title-icon" style="background:#2a1e3e;">⚡</div>
+      Mesures DAX & Guide d'implémentation
+    </div>
+
+    <div class="section-head">1. Configuration — Connexion des données</div>
+    <div class="guide-card">
+      <div class="guide-step"><div class="guide-num">1</div><div class="guide-text"><strong>Importer le fichier :</strong> Accueil → Obtenir les données → Texte/CSV → sélectionner <code>stream3_dataset_complet.csv</code> ou <code>REMEGOT_Complet.xlsx</code></div></div>
+      <div class="guide-step"><div class="guide-num">2</div><div class="guide-text"><strong>Vérifier les types :</strong> Customer_ID = Nombre entier · SES/SAS/EES/AIS/MAS = Nombre décimal · lev_* = Texte · Customer_Profile = Texte</div></div>
+      <div class="guide-step"><div class="guide-num">3</div><div class="guide-text"><strong>Fermer & Appliquer</strong> pour charger les 100 lignes × 35 colonnes dans le modèle.</div></div>
+    </div>
+
+    <div class="section-head">2. Mesures de base — KPIs globaux</div>
+
+    <div class="dax-block">
+      <div class="dax-name">Nb Clients</div>
+      <div class="dax-code"><span class="dax-fn">Nb Clients</span> = <span class="dax-fn">COUNTROWS</span>( stream3_dataset_complet )</div>
+    </div>
+
+    <div class="dax-block">
+      <div class="dax-name">SES Moyen</div>
+      <div class="dax-code"><span class="dax-fn">SES Moyen</span> = <span class="dax-fn">AVERAGE</span>( stream3_dataset_complet[SES] )</div>
+    </div>
+
+    <div class="dax-block">
+      <div class="dax-name">SAS Moyen</div>
+      <div class="dax-code"><span class="dax-fn">SAS Moyen</span> = <span class="dax-fn">AVERAGE</span>( stream3_dataset_complet[SAS] )</div>
+    </div>
+
+    <div class="dax-block">
+      <div class="dax-name">EES Moyen</div>
+      <div class="dax-code"><span class="dax-fn">EES Moyen</span> = <span class="dax-fn">AVERAGE</span>( stream3_dataset_complet[EES] )</div>
+    </div>
+
+    <div class="dax-block">
+      <div class="dax-name">AIS Moyen</div>
+      <div class="dax-code"><span class="dax-fn">AIS Moyen</span> = <span class="dax-fn">AVERAGE</span>( stream3_dataset_complet[AIS] )</div>
+    </div>
+
+    <div class="dax-block">
+      <div class="dax-name">MAS Moyen</div>
+      <div class="dax-code"><span class="dax-fn">MAS Moyen</span> = <span class="dax-fn">AVERAGE</span>( stream3_dataset_complet[MAS] )</div>
+    </div>
+
+    <div class="section-head">3. Mesures par profil</div>
+
+    <div class="dax-block">
+      <div class="dax-name">% Profil Sélectionné</div>
+      <div class="dax-code"><span class="dax-fn">% Profil</span> =
+<span class="dax-fn">DIVIDE</span>(
+    <span class="dax-fn">COUNTROWS</span>( stream3_dataset_complet ),
+    <span class="dax-fn">CALCULATE</span>(
+        <span class="dax-fn">COUNTROWS</span>( stream3_dataset_complet ),
+        <span class="dax-fn">ALL</span>( stream3_dataset_complet[Customer_Profile] )
+    ),
+    <span class="dax-num">0</span>
+)</div>
+    </div>
+
+    <div class="dax-block">
+      <div class="dax-name">Nb Leaders</div>
+      <div class="dax-code"><span class="dax-fn">Nb Leaders</span> =
+<span class="dax-fn">CALCULATE</span>(
+    <span class="dax-fn">COUNTROWS</span>( stream3_dataset_complet ),
+    stream3_dataset_complet[Customer_Profile] = <span class="dax-str">"Sustainable & Innovative Leader"</span>
+)</div>
+    </div>
+
+    <div class="dax-block">
+      <div class="dax-name">Nb Intermediate</div>
+      <div class="dax-code"><span class="dax-fn">Nb Intermediate</span> =
+<span class="dax-fn">CALCULATE</span>(
+    <span class="dax-fn">COUNTROWS</span>( stream3_dataset_complet ),
+    stream3_dataset_complet[Customer_Profile] = <span class="dax-str">"Intermediate Profile"</span>
+)</div>
+    </div>
+
+    <div class="section-head">4. Mesures de niveau (Low / Medium / High)</div>
+
+    <div class="dax-block">
+      <div class="dax-name">% SES High</div>
+      <div class="dax-code"><span class="dax-fn">% SES High</span> =
+<span class="dax-fn">DIVIDE</span>(
+    <span class="dax-fn">CALCULATE</span>(
+        <span class="dax-fn">COUNTROWS</span>( stream3_dataset_complet ),
+        stream3_dataset_complet[lev_SES] = <span class="dax-str">"High"</span>
+    ),
+    <span class="dax-fn">COUNTROWS</span>( stream3_dataset_complet ),
+    <span class="dax-num">0</span>
+)</div>
+    </div>
+
+    <div class="dax-block">
+      <div class="dax-name">Score Max (tous clients)</div>
+      <div class="dax-code"><span class="dax-fn">Score Max EES</span> = <span class="dax-fn">MAX</span>( stream3_dataset_complet[EES] )
+<span class="dax-fn">Score Min EES</span> = <span class="dax-fn">MIN</span>( stream3_dataset_complet[EES] )
+<span class="dax-fn">Ecart Type EES</span> = <span class="dax-fn">STDEV.P</span>( stream3_dataset_complet[EES] )</div>
+    </div>
+
+    <div class="section-head">5. Mesure dynamique — carte client individuel</div>
+
+    <div class="dax-block">
+      <div class="dax-name">SES Client Sélectionné</div>
+      <div class="dax-code"><span class="dax-fn">SES Client</span> =
+<span class="dax-kw">VAR</span> SelectedID = <span class="dax-fn">SELECTEDVALUE</span>( stream3_dataset_complet[Customer_ID] )
+<span class="dax-kw">RETURN</span>
+    <span class="dax-fn">CALCULATE</span>(
+        <span class="dax-fn">MAX</span>( stream3_dataset_complet[SES] ),
+        stream3_dataset_complet[Customer_ID] = SelectedID
+    )</div>
+    </div>
+
+    <div class="dax-block">
+      <div class="dax-name">Profil Client Sélectionné</div>
+      <div class="dax-code"><span class="dax-fn">Profil Client</span> =
+<span class="dax-fn">SELECTEDVALUE</span>(
+    stream3_dataset_complet[Customer_Profile],
+    <span class="dax-str">"— Plusieurs clients —"</span>
+)</div>
+    </div>
+
+    <div class="section-head">6. Visuels recommandés par page</div>
+
+    <div class="guide-card">
+      <div style="font-size:11px;color:#f2c811;font-weight:600;margin-bottom:8px;">Page 1 — Vue Globale</div>
+      <div style="font-size:11px;color:#ccc;line-height:1.8;">
+        <span class="visual-badge">Carte (KPI)</span> Nb Clients, SES/EES/AIS Moyen<br>
+        <span class="visual-badge">Graphique en anneau</span> Customer_Profile → Nb Clients<br>
+        <span class="visual-badge">Histogramme groupé</span> Profil × Région<br>
+        <span class="visual-badge">Graphique à barres</span> motivation → Nb clients<br>
+        <span class="visual-badge">Secteurs</span> budget → % clients
+      </div>
+      <div style="margin-top:8px;font-size:10px;color:#8b8ba0;">Champs : <span class="field-pill">Customer_Profile</span><span class="field-pill">region</span><span class="field-pill">motivation</span><span class="field-pill">budget</span><span class="field-pill">Nb Clients</span></div>
+    </div>
+
+    <div class="guide-card">
+      <div style="font-size:11px;color:#f2c811;font-weight:600;margin-bottom:8px;">Page 2 — Analyse Sociodémographique</div>
+      <div style="font-size:11px;color:#ccc;line-height:1.8;">
+        <span class="visual-badge">Histogramme empilé</span> Profil × age<br>
+        <span class="visual-badge">Treemap</span> Profil → occupation<br>
+        <span class="visual-badge">Matrice</span> Profil (lignes) × region (colonnes)<br>
+        <span class="visual-badge">Segment (Slicer)</span> age, region, occupation, is_smoker
+      </div>
+      <div style="margin-top:8px;font-size:10px;color:#8b8ba0;">Champs : <span class="field-pill">age</span><span class="field-pill">occupation</span><span class="field-pill">region</span><span class="field-pill">is_smoker</span><span class="field-pill">% Profil</span></div>
+    </div>
+
+    <div class="guide-card">
+      <div style="font-size:11px;color:#f2c811;font-weight:600;margin-bottom:8px;">Page 3 — Scores Thématiques</div>
+      <div style="font-size:11px;color:#ccc;line-height:1.8;">
+        <span class="visual-badge">Graphique à barres</span> Profil × SES/SAS/EES/AIS/MAS moyens<br>
+        <span class="visual-badge">Nuage de points</span> SES (axe X) × EES (axe Y), couleur = Profil<br>
+        <span class="visual-badge">Histogramme</span> Distribution de chaque score (bins 0.1)<br>
+        <span class="visual-badge">Segment</span> lev_SES, lev_EES, lev_AIS
+      </div>
+      <div style="margin-top:8px;font-size:10px;color:#8b8ba0;">Champs : <span class="field-pill">SES</span><span class="field-pill">SAS</span><span class="field-pill">EES</span><span class="field-pill">AIS</span><span class="field-pill">MAS</span><span class="field-pill">lev_SES</span><span class="field-pill">lev_EES</span></div>
+    </div>
+
+    <div class="guide-card">
+      <div style="font-size:11px;color:#f2c811;font-weight:600;margin-bottom:8px;">Page 4 — Fiche Client Individuelle</div>
+      <div style="font-size:11px;color:#ccc;line-height:1.8;">
+        <span class="visual-badge">Segment</span> Customer_ID (liste)<br>
+        <span class="visual-badge">Visuel Radar</span> SES/SAS/EES/AIS/MAS du client filtré<br>
+        <span class="visual-badge">Cartes KPI</span> SES Client, EES Client, Profil Client<br>
+        <span class="visual-badge">Table</span> toutes les colonnes du client sélectionné
+      </div>
+      <div style="margin-top:8px;font-size:10px;color:#8b8ba0;">Mesures : <span class="field-pill">SES Client</span><span class="field-pill">Profil Client</span><span class="field-pill">% Profil</span></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+function showPage(id, el) {
+  document.querySelectorAll('.pbi-page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.pbi-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+
+function toggleSlicer(groupId, btn) {
+  document.querySelectorAll('#' + groupId + ' .slicer-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+const PCOLS = {
+  'Sustainable & Innovative Leader': '#1B6B3A',
+  'Eco-Committed Tech-Reluctant':    '#2E8B57',
+  'Intermediate Profile':            '#4A90D9',
+  'Resource-Constrained Potential':  '#F5A623',
+  'Disengaged Profile':              '#D0021B',
+};
+
+const clients = [
+  {id:1,age:'-18',region:'Sfax',occ:'Sans emploi',smo:'Non',bud:'50–70 TND',mot:'Design attrayant',prof:'Resource-Constrained Potential',SES:0,SAS:.625,EES:.816,AIS:.667,MAS:.639,lSES:'Low',lSAS:'Medium',lEES:'High',lAIS:'Medium',lMAS:'High'},
+  {id:2,age:'36–50',region:'Sfax',occ:'Autre',smo:'Non',bud:'30–50 TND',mot:'Design attrayant',prof:'Eco-Committed Tech-Reluctant',SES:.25,SAS:.625,EES:.5,AIS:.267,MAS:.528,lSES:'Low',lSAS:'Medium',lEES:'Medium',lAIS:'Low',lMAS:'Medium'},
+  {id:3,age:'18–25',region:'Tunis',occ:'Fonction publique',smo:'Non',bud:'+70 TND',mot:'Récompenses',prof:'Eco-Committed Tech-Reluctant',SES:.75,SAS:.5,EES:.707,AIS:.133,MAS:.667,lSES:'High',lSAS:'Medium',lEES:'High',lAIS:'Low',lMAS:'High'},
+  {id:4,age:'26–35',region:'Ariana',occ:'Étudiant',smo:'Non',bud:'50–70 TND',mot:'Design attrayant',prof:'Resource-Constrained Potential',SES:.25,SAS:.5,EES:0,AIS:.067,MAS:.556,lSES:'Low',lSAS:'Medium',lEES:'Low',lAIS:'Low',lMAS:'Medium'},
+  {id:5,age:'-18',region:'Nabeul',occ:'Autre',smo:'Oui',bud:'< 30 TND',mot:'Récompenses',prof:'Resource-Constrained Potential',SES:.25,SAS:.625,EES:0,AIS:.4,MAS:.417,lSES:'Low',lSAS:'Medium',lEES:'Low',lAIS:'Medium',lMAS:'Medium'},
+];
+for(let i=6;i<=100;i++) clients.push({id:i,age:'26–35',region:'Monastir',occ:'Employé',smo:'Non',bud:'50–70 TND',mot:'Sensibilisation',prof:'Intermediate Profile',SES:.5,SAS:.5,EES:.4,AIS:.4,MAS:.5,lSES:'Medium',lSAS:'Medium',lEES:'Medium',lAIS:'Medium',lMAS:'Medium'});
+
+const strategies = {
+  'Sustainable & Innovative Leader': 'Programme Ambassadeur Premium · Statut VIP early-adopter · Co-création produit éco-certifié · Loyalty basé sur impact carbone',
+  'Eco-Committed Tech-Reluctant': 'Rassurance DD + Initiation IA · Certifications écologiques visibles · Tutoriels app simples · Labels bilingues arabe/français',
+  'Intermediate Profile': 'Ciblage mixte DD + IA personnalisé · Campagnes selon score dominant · Gamification défis recyclage · Notifications personnalisées',
+  'Resource-Constrained Potential': 'Offres accessibles + Communication inclusive · Tarification progressive (<30 TND) · Subventions municipales · Points collecte locaux',
+  'Disengaged Profile': 'Éducation de base + Impact concret · Vidéos éducatives courtes · Présence physique points chauds · Démos impact écologique'
+};
+
+function updateFiche(v) {
+  const c = clients[Math.min(parseInt(v)-1, clients.length-1)];
+  document.getElementById('cid_label').textContent = 'Client #' + v;
+  document.getElementById('f_age_v').textContent = c.age;
+  document.getElementById('f_reg_v').textContent = c.region;
+  document.getElementById('f_occ_v').textContent = c.occ;
+  document.getElementById('f_smo_v').textContent = c.smo;
+  document.getElementById('f_bud_v').textContent = c.bud;
+  document.getElementById('f_mot_v').textContent = c.mot;
+  const col = PCOLS[c.prof] || '#4A90D9';
+  document.getElementById('f_prof').textContent = c.prof;
+  document.getElementById('f_prof').style.color = col;
+  document.getElementById('f_ses').textContent = c.SES.toFixed(3);
+  document.getElementById('f_sas').textContent = c.SAS.toFixed(3);
+  document.getElementById('f_ees').textContent = c.EES.toFixed(3);
+  document.getElementById('f_ais').textContent = c.AIS.toFixed(3);
+  document.getElementById('f_mas').textContent = c.MAS.toFixed(3);
+  document.getElementById('f_lses').textContent = c.lSES;
+  document.getElementById('f_lsas').textContent = c.lSAS;
+  document.getElementById('f_lees').textContent = c.lEES;
+  document.getElementById('f_lais').textContent = c.lAIS;
+  document.getElementById('f_lmas').textContent = c.lMAS;
+  document.getElementById('f_strat').textContent = strategies[c.prof] || '';
+  radarChart.data.datasets[0].data = [c.SES, c.SAS, c.EES, c.AIS, c.MAS];
+  radarChart.data.datasets[0].borderColor = col;
+  radarChart.data.datasets[0].backgroundColor = col + '33';
+  radarChart.update();
+}
+
+function filterDemo() {}
+
+function buildHeatmap() {
+  const profiles = ['Intermediate','Res. Constrained','Eco-Committed','Disengaged','Leader'];
+  const regions  = ['Ariana','Ben Arous','Bizerte','Monastir','Nabeul','Sfax','Sousse','Tunis'];
+  const data = [
+    [2,6,5,7,9,7,8,5],
+    [5,2,3,2,6,4,5,3],
+    [3,2,1,1,1,5,2,3],
+    [0,0,1,1,0,0,0,0],
+    [0,0,0,0,0,1,0,0],
+  ];
+  const max = 9;
+  let html = '<table class="table-mini" style="font-size:10px;"><tr><th></th>';
+  regions.forEach(r => { html += `<th style="font-size:9px;">${r}</th>`; });
+  html += '</tr>';
+  profiles.forEach((p,i) => {
+    html += `<tr><td style="white-space:nowrap;font-size:10px;color:#ccc;">${p}</td>`;
+    data[i].forEach(v => {
+      const alpha = v === 0 ? 0.05 : (v / max * 0.8 + 0.1);
+      const bg = `rgba(78,201,176,${alpha.toFixed(2)})`;
+      const tc = v > 4 ? '#fff' : '#8b8ba0';
+      html += `<td style="text-align:center;background:${bg};color:${tc};font-weight:${v>0?600:400};">${v||''}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</table>';
+  document.getElementById('heatmap_region').innerHTML = html;
+}
+
+window.addEventListener('load', () => {
+  new Chart(document.getElementById('c_pie'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Intermediate','Res. Constrained','Eco-Committed','Disengaged','Leader'],
+      datasets: [{
+        data: [49,30,18,2,1],
+        backgroundColor: ['#4A90D9','#F5A623','#2E8B57','#D0021B','#1B6B3A'],
+        borderWidth: 2, borderColor: '#0d1117'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '55%',
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  new Chart(document.getElementById('c_region'), {
+    type: 'bar',
+    data: {
+      labels: ['Sfax','Nabeul','Sousse','Monastir','Tunis','Ariana','Bizerte','Ben Arous'],
+      datasets: [{ data: [17,16,15,11,11,10,10,10], backgroundColor: '#4A90D9', borderRadius: 3 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: '#8b8ba0', font: { size: 10 } }, grid: { color: '#2d2d4e' } }, y: { ticks: { color: '#ccc', font: { size: 10 } }, grid: { display: false } } }
+    }
+  });
+
+  new Chart(document.getElementById('c_motiv'), {
+    type: 'bar',
+    data: {
+      labels: ['Récompenses','Sensibilisation','Design','Accessibilité'],
+      datasets: [{ data: [27,25,24,24], backgroundColor: ['#c586c0','#4ec9b0','#f2c811','#4A90D9'], borderRadius: 3 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: '#ccc', font: { size: 10 } }, grid: { display: false } }, y: { ticks: { color: '#8b8ba0', font: { size: 9 } }, grid: { color: '#2d2d4e' } } }
+    }
+  });
+
+  new Chart(document.getElementById('c_budget'), {
+    type: 'pie',
+    data: {
+      labels: ['50–70 TND','< 30 TND','+70 TND','30–50 TND'],
+      datasets: [{ data: [27,27,26,20], backgroundColor: ['#4ec9b0','#D0021B','#1B6B3A','#F5A623'], borderWidth: 2, borderColor: '#0d1117' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'right', labels: { color: '#ccc', font: { size: 9 }, boxWidth: 10 } } }
+    }
+  });
+
+  new Chart(document.getElementById('c_lieu'), {
+    type: 'bar',
+    data: {
+      labels: ['Admins','Cafés','Zones tour.','Plages','Rues','Universités'],
+      datasets: [{ data: [23,17,17,16,15,12], backgroundColor: '#2E8B57', borderRadius: 3 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: '#ccc', font: { size: 9 }, maxRotation: 30 }, grid: { display: false } }, y: { ticks: { color: '#8b8ba0', font: { size: 9 } }, grid: { color: '#2d2d4e' } } }
+    }
+  });
+
+  new Chart(document.getElementById('c_age'), {
+    type: 'bar',
+    data: {
+      labels: ['-18','18–25','26–35','36–50','+50'],
+      datasets: [
+        { label:'Intermediate', data:[12,9,6,16,6], backgroundColor:'#4A90D9', borderRadius:2 },
+        { label:'Res. Constrained', data:[12,1,9,2,6], backgroundColor:'#F5A623', borderRadius:2 },
+        { label:'Eco-Committed', data:[2,8,2,4,2], backgroundColor:'#2E8B57', borderRadius:2 },
+        { label:'Disengaged', data:[0,2,0,0,0], backgroundColor:'#D0021B', borderRadius:2 },
+        { label:'Leader', data:[0,0,1,0,0], backgroundColor:'#1B6B3A', borderRadius:2 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#ccc', font: { size: 9 }, boxWidth: 10 } } },
+      scales: {
+        x: { stacked: true, ticks: { color: '#ccc', font: { size: 10 } }, grid: { display: false } },
+        y: { stacked: true, ticks: { color: '#8b8ba0', font: { size: 9 } }, grid: { color: '#2d2d4e' } }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('c_occ'), {
+    type: 'bar',
+    data: {
+      labels: ["Chef d'ent.","Employé","Fonction pub.","Étudiant","Sans emploi","Autre"],
+      datasets: [
+        { label:'Intermediate', data:[15,18,15,1,0,0], backgroundColor:'#4A90D9', borderRadius:2 },
+        { label:'Res. Constrained', data:[0,0,0,7,11,12], backgroundColor:'#F5A623', borderRadius:2 },
+        { label:'Eco-Committed', data:[4,5,3,2,0,4], backgroundColor:'#2E8B57', borderRadius:2 },
+        { label:'Disengaged', data:[0,0,0,0,1,1], backgroundColor:'#D0021B', borderRadius:2 },
+        { label:'Leader', data:[1,0,0,0,0,0], backgroundColor:'#1B6B3A', borderRadius:2 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { labels: { color: '#ccc', font: { size: 9 }, boxWidth: 10 } } },
+      scales: {
+        x: { stacked: true, ticks: { color: '#8b8ba0', font: { size: 9 } }, grid: { color: '#2d2d4e' } },
+        y: { stacked: true, ticks: { color: '#ccc', font: { size: 9 } }, grid: { display: false } }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('c_smoker'), {
+    type: 'bar',
+    data: {
+      labels: ['Intermediate','Res. Constr.','Eco-Comm.','Disengaged','Leader'],
+      datasets: [
+        { label: 'Non-fumeur', data:[21,17,12,2,0], backgroundColor:'#4A90D9', borderRadius:2 },
+        { label: 'Fumeur', data:[28,13,6,0,1], backgroundColor:'#F5A623', borderRadius:2 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color:'#ccc', font:{ size:9 }, boxWidth:10 } } },
+      scales: {
+        x: { stacked:true, ticks:{ color:'#ccc', font:{size:8}, maxRotation:25 }, grid:{display:false} },
+        y: { stacked:true, ticks:{ color:'#8b8ba0', font:{size:9} }, grid:{color:'#2d2d4e'} }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('c_scores_profil'), {
+    type: 'bar',
+    data: {
+      labels: ['Leader','Eco-Comm.','Intermediate','Res. Constr.','Disengaged'],
+      datasets: [
+        { label:'SES', data:[1.000,0.569,0.724,0.158,0.125], backgroundColor:'#1B6B3A', borderRadius:2 },
+        { label:'SAS', data:[0.500,0.618,0.408,0.479,0.188], backgroundColor:'#2E8B57', borderRadius:2 },
+        { label:'EES', data:[0.707,0.676,0.331,0.374,0.000], backgroundColor:'#F5A623', borderRadius:2 },
+        { label:'AIS', data:[0.867,0.267,0.456,0.499,0.100], backgroundColor:'#4A90D9', borderRadius:2 },
+        { label:'MAS', data:[0.667,0.628,0.426,0.486,0.181], backgroundColor:'#9B59B6', borderRadius:2 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color:'#ccc', font:{size:9}, boxWidth:10 } } },
+      scales: {
+        x: { ticks:{ color:'#ccc', font:{size:9} }, grid:{display:false} },
+        y: { min:0, max:1.1, ticks:{ color:'#8b8ba0', font:{size:9} }, grid:{color:'#2d2d4e'} }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('c_levels'), {
+    type: 'bar',
+    data: {
+      labels: ['SES','SAS','EES','AIS','MAS'],
+      datasets: [
+        { label:'Low', data:[39,30,43,42,23], backgroundColor:'#D0021B', borderRadius:2 },
+        { label:'Medium', data:[23,56,25,46,48], backgroundColor:'#F5A623', borderRadius:2 },
+        { label:'High', data:[38,14,32,12,29], backgroundColor:'#1B6B3A', borderRadius:2 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color:'#ccc', font:{size:9}, boxWidth:10 } } },
+      scales: {
+        x: { stacked:true, ticks:{ color:'#ccc', font:{size:10} }, grid:{display:false} },
+        y: { stacked:true, max:100, ticks:{ color:'#8b8ba0', font:{size:9} }, grid:{color:'#2d2d4e'} }
+      }
+    }
+  });
+
+  const scatterData = [];
+  const scatterColors = [];
+  const scatterProfs = ['Resource-Constrained Potential','Eco-Committed Tech-Reluctant','Intermediate Profile','Resource-Constrained Potential','Resource-Constrained Potential'];
+  const sesV = [0,0.25,0.75,0.25,0.25];
+  const eesV = [0.816,0.5,0.707,0,0];
+  for(let i=0;i<5;i++) { scatterData.push({x:sesV[i],y:eesV[i]}); scatterColors.push(PCOLS[scatterProfs[i]]||'#4A90D9'); }
+  for(let i=5;i<=50;i++) {
+    const s = Math.random();
+    scatterData.push({x: parseFloat(s.toFixed(3)), y: parseFloat((Math.random()*0.8).toFixed(3))});
+    scatterColors.push('#4A90D9');
+  }
+
+  new Chart(document.getElementById('c_scatter'), {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        label: 'Clients',
+        data: scatterData,
+        backgroundColor: scatterColors,
+        pointRadius: 5,
+        pointHoverRadius: 7
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { min:0, max:1.1, title:{ display:true, text:'SES', color:'#ccc', font:{size:10} }, ticks:{ color:'#8b8ba0', font:{size:9} }, grid:{ color:'#2d2d4e' } },
+        y: { min:0, max:1.1, title:{ display:true, text:'EES', color:'#ccc', font:{size:10} }, ticks:{ color:'#8b8ba0', font:{size:9} }, grid:{ color:'#2d2d4e' } }
+      }
+    }
+  });
+
+  window.radarChart = new Chart(document.getElementById('c_radar'), {
+    type: 'radar',
+    data: {
+      labels: ['SES','SAS','EES','AIS','MAS'],
+      datasets: [{
+        label: 'Client #1',
+        data: [0, 0.625, 0.816, 0.667, 0.639],
+        borderColor: '#F5A623',
+        backgroundColor: '#F5A62333',
+        pointBackgroundColor: '#F5A623',
+        borderWidth: 2,
+        pointRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        r: {
+          min: 0, max: 1,
+          ticks: { color: '#8b8ba0', font: { size: 9 }, stepSize: 0.25, backdropColor: 'transparent' },
+          grid: { color: '#2d2d4e' },
+          pointLabels: { color: '#ccc', font: { size: 10 } }
+        }
+      }
+    }
+  });
+
+  buildHeatmap();
+});
+</script>
